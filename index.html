@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SafeVault | Secure user directory</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, sans-serif;
+        color: #172033;
+        background: #f3f6fb;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+      }
+
+      main {
+        box-sizing: border-box;
+        width: min(100% - 2rem, 42rem);
+        padding: 2rem;
+        border: 1px solid #dce3ee;
+        border-radius: 1rem;
+        background: white;
+        box-shadow: 0 1rem 3rem #192b4614;
+      }
+
+      h1 {
+        margin-top: 0;
+      }
+
+      form {
+        display: grid;
+        gap: 0.75rem;
+        margin: 1.5rem 0;
+      }
+
+      label {
+        font-weight: 650;
+      }
+
+      input,
+      button {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 0.75rem;
+        border: 1px solid #b7c3d5;
+        border-radius: 0.5rem;
+        font: inherit;
+      }
+
+      button {
+        border-color: #2458c6;
+        color: white;
+        background: #2458c6;
+        font-weight: 650;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: #1948a9;
+      }
+
+      #status {
+        min-height: 1.5rem;
+      }
+
+      #results {
+        padding-left: 1.25rem;
+      }
+
+      .note {
+        color: #53627a;
+        font-size: 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>SafeVault</h1>
+      <p>Create a directory entry, then look it up by username.</p>
+
+      <form id="user-form">
+        <label for="username">Username</label>
+        <input id="username" name="username" autocomplete="username"
+          minlength="3" maxlength="30" pattern="[A-Za-z0-9_.-]{3,30}"
+          title="Use 3–30 letters, numbers, dots, underscores, or hyphens."
+          required>
+
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email"
+          maxlength="254" required>
+
+        <button type="submit">Create user</button>
+      </form>
+
+      <form id="search-form">
+        <label for="search">Find a username</label>
+        <input id="search" name="username" maxlength="100" required>
+        <button type="submit">Search</button>
+      </form>
+
+      <p id="status" role="status" aria-live="polite"></p>
+      <ul id="results" aria-label="Search results"></ul>
+      <p class="note">This learning demo stores usernames and emails only. It is not an authentication system.</p>
+    </main>
+
+    <script>
+      const userForm = document.querySelector("#user-form");
+      const searchForm = document.querySelector("#search-form");
+      const status = document.querySelector("#status");
+      const results = document.querySelector("#results");
+
+      userForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        status.textContent = "";
+        results.replaceChildren();
+
+        const formData = new FormData(userForm);
+        const response = await fetch("/api/users", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: formData.get("username"),
+            email: formData.get("email")
+          })
+        });
+        const body = await response.json();
+
+        status.textContent = response.ok
+          ? `User "${body.username}" created.`
+          : body.error;
+        if (response.ok) userForm.reset();
+      });
+
+      searchForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        status.textContent = "";
+        results.replaceChildren();
+
+        const username = new FormData(searchForm).get("username");
+        const response = await fetch(
+          `/api/users?username=${encodeURIComponent(username)}`
+        );
+        const body = await response.json();
+
+        if (!response.ok) {
+          status.textContent = body.error;
+          return;
+        }
+
+        if (body.users.length === 0) {
+          status.textContent = "No matching user.";
+          return;
+        }
+
+        for (const user of body.users) {
+          const item = document.createElement("li");
+          item.textContent = user.username;
+          results.append(item);
+        }
+      });
+    </script>
+  </body>
+</html>

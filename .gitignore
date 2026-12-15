@@ -1,0 +1,4 @@
+node_modules/
+safevault.sqlite
+safevault.sqlite-shm
+safevault.sqlite-wal
